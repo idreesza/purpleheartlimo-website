@@ -81,17 +81,35 @@ window.phlComputeFare = function (cls, miles, minutes) {
    charged for the round-trip hub drive time, on top of the normal fare. */
 window.PHL_HUB_FREE_MILES = 60;
 
+/* Driving routes are computed in the browser by js/routing.js (no server).
+   It is loaded on first use so pages that only show prices stay light. */
+window.phlRouting = (function () {
+  var loading = null;
+  return function () {
+    if (window.PHLRouting) return Promise.resolve(window.PHLRouting);
+    if (loading) return loading;
+    loading = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = '/js/routing.js';
+      script.async = true;
+      script.onload = function () {
+        if (window.PHLRouting) resolve(window.PHLRouting);
+        else { loading = null; reject(new Error('routing unavailable')); }
+      };
+      script.onerror = function () { loading = null; reject(new Error('routing unavailable')); };
+      document.head.appendChild(script);
+    });
+    return loading;
+  };
+})();
+
 window.phlFetchPositioning = (function () {
   var cache = {};
   return async function (pickup, dropoff) {
     var k = JSON.stringify([pickup || '', dropoff || '']);
     if (cache[k]) return cache[k];
-    var url = '/api/positioning?pickup=' + encodeURIComponent(pickup || '') +
-              '&dropoff=' + encodeURIComponent(dropoff || '');
-    var r = await fetch(url);
-    var d = {};
-    try { d = await r.json(); } catch (e) {}
-    if (!r.ok || d.error) throw new Error(d.error || 'positioning unavailable');
+    var routing = await window.phlRouting();
+    var d = await routing.positioning(pickup || '', dropoff || '');
     cache[k] = d;
     return d;
   };
@@ -111,39 +129,13 @@ window.phlComputePositioning = function (cls, pos) {
 
 window.phlFetchDistance = (function () {
   var cache = {};
-  function coordinatesForAddress(address) {
-    if (typeof document === 'undefined') return null;
-    var fields = document.querySelectorAll('input');
-    for (var i = 0; i < fields.length; i++) {
-      var field = fields[i];
-      if ((field.value || '').trim() !== address) continue;
-      var lat = Number(field.dataset && field.dataset.lat);
-      var lon = Number(field.dataset && field.dataset.lon);
-      if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        return { lat: lat, lon: lon };
-      }
-    }
-    return null;
-  }
   return async function (origin, destination) {
-    var originPoint = coordinatesForAddress(origin);
-    var destinationPoint = coordinatesForAddress(destination);
+    var routing = await window.phlRouting();
+    var originPoint = routing.selectedPoint(origin);
+    var destinationPoint = routing.selectedPoint(destination);
     var k = JSON.stringify([origin, destination, originPoint, destinationPoint]);
     if (cache[k]) return cache[k];
-    var url = '/api/distance?origin=' + encodeURIComponent(origin) +
-      '&destination=' + encodeURIComponent(destination);
-    if (originPoint) {
-      url += '&originLat=' + encodeURIComponent(originPoint.lat) +
-        '&originLon=' + encodeURIComponent(originPoint.lon);
-    }
-    if (destinationPoint) {
-      url += '&destinationLat=' + encodeURIComponent(destinationPoint.lat) +
-        '&destinationLon=' + encodeURIComponent(destinationPoint.lon);
-    }
-    var r = await fetch(url);
-    var d = {};
-    try { d = await r.json(); } catch (e) {}
-    if (!r.ok || d.error) throw new Error(d.error || 'distance unavailable');
+    var d = await routing.route(origin, destination, originPoint, destinationPoint);
     cache[k] = d;
     return d;
   };

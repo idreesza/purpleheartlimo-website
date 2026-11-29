@@ -10,14 +10,16 @@ import re
 import sys
 import tomllib
 import unittest
-from email.message import Message
 from html.parser import HTMLParser
 from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from server import Handler, REDIRECTS_EXACT, _redirect_destination
+sys.path.insert(0, str(ROOT / "scripts"))
+import json  # noqa: E402
+from site_routes import REDIRECTS_EXACT, _redirect_destination, is_private_path  # noqa: E402
+from build_vercel import is_public  # noqa: E402
 from scripts.gen_htaccess import build_htaccess, parse_blocks
 
 BASE = "https://purpleheartlimo.com"
@@ -198,28 +200,18 @@ class RedirectIndexRegressions(unittest.TestCase):
                 self.assertIn(f'href="{target}"', index)
                 self.assertIn(f"RewriteRule ^{re.escape(source.lstrip('/'))}$ {target} [R=301,L]", apache)
 
-    def test_retired_articles_get_and_head_never_redirect_even_on_www(self):
-        from io import BytesIO
+    def test_retired_articles_are_not_redirected_and_not_published(self):
+        # Static hosting cannot answer 410, so retired URLs are a real 404:
+        # no Vercel redirect/rewrite and no file in the build output.
+        config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+        sources = {r["source"] for r in config["redirects"] + config["rewrites"]}
         for source in RETIRED_ARTICLES:
-            for suffix in ("", "/", "?utm_source=test", "/?utm_source=test"):
-                for method in ("GET", "HEAD"):
-                    for host in ("purpleheartlimo.com", "www.purpleheartlimo.com"):
-                        handler = object.__new__(Handler)
-                        handler.path = source + suffix
-                        handler.command = method
-                        handler.headers = Message()
-                        handler.headers["Host"] = host
-                        handler.wfile = BytesIO()
-                        with self.subTest(path=handler.path, method=method, host=host), \
-                             patch.object(handler, "send_response") as status, \
-                             patch.object(handler, "send_header") as header, \
-                             patch("http.server.SimpleHTTPRequestHandler.end_headers"):
-                            self.assertFalse(handler._www_redirect())
-                            self.assertTrue(handler._legacy_redirect())
-                            status.assert_called_once_with(410)
-                            self.assertNotIn("Location", [c.args[0] for c in header.call_args_list])
-                            if method == "HEAD":
-                                self.assertEqual(handler.wfile.getvalue(), b"")
+            for form in (source, source + "/"):
+                with self.subTest(path=form):
+                    self.assertNotIn(form, sources)
+            stem = source.strip("/")
+            for rel in (stem, stem + ".html", stem + "/index.html"):
+                self.assertFalse(is_public(rel), rel)
 
     def test_listed_internal_links_use_clean_targets(self):
         for filename, (legacy, clean) in LINK_FIXES.items():
@@ -279,39 +271,15 @@ class CurrentGscRoutingRegressions(unittest.TestCase):
                 self.assertEqual(_redirect_destination(source + "/"), (destination, 301))
                 self.assertIsNone(_redirect_destination(destination))
 
-    def test_retired_pagination_is_removed_from_both_blog_url_forms(self):
-        for path in ("/blog", "/blog/"):
-            for query in ("q=&p=1", "q=&p=4", "q=&p=5", "p=1", "q="):
-                with self.subTest(path=path, query=query):
-                    self.assertEqual(
-                        _redirect_destination(path + "?" + query), ("/blog/", 301)
-                    )
-        self.assertEqual(
-            _redirect_destination("/blog/?q=&p=1&utm_source=test"),
-            ("/blog/?utm_source=test", 301),
-        )
-        self.assertIsNone(_redirect_destination("/blog/?utm_source=test"))
-
-    def test_www_alias_combines_host_and_path_in_one_hop_for_get_and_head(self):
-        for command in ("GET", "HEAD"):
-            for source, destination in (
-                ("/about?utm_source=test", "/about.html?utm_source=test"),
-                ("/blog?q=&p=4", "/blog/"),
-                ("/blog/how-to-plan-the-perfect-night-out-with-a-limo-in-austin",
-                 "/blog/how-to-plan-the-perfect-night-out-with-a-limo-in-austin/"),
-            ):
-                handler = object.__new__(Handler)
-                handler.path = source
-                handler.command = command
-                handler.headers = Message()
-                handler.headers["Host"] = "www.purpleheartlimo.com"
-                with self.subTest(command=command, source=source), \
-                     patch.object(handler, "send_response") as status, \
-                     patch.object(handler, "send_header") as header, \
-                     patch("server.SimpleHTTPRequestHandler.end_headers"):
-                    self.assertTrue(handler._www_redirect())
-                    status.assert_called_once_with(301)
-                    header.assert_any_call("Location", BASE + destination)
+    def test_www_redirects_to_apex_in_one_hop(self):
+        config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+        www = [r for r in config["redirects"] if r.get("has")]
+        self.assertEqual(www, [{
+            "source": "/:path*",
+            "has": [{"type": "host", "value": "www.purpleheartlimo.com"}],
+            "destination": "https://purpleheartlimo.com/:path*",
+            "statusCode": 301,
+        }])
 
     def test_live_rates_service_areas_and_unknown_blog_are_not_redirected(self):
         for path in (
@@ -386,7 +354,7 @@ class ContextualDiscoveryRegressions(unittest.TestCase):
         self.assertTrue(canonical.startswith(BASE + "/"))
         path = canonical.removeprefix(BASE)
         self.assertIsNone(_redirect_destination(path))
-        self.assertFalse(Handler._private_static_path(path))
+        self.assertFalse(is_private_path(path))
         self.assertEqual(_target_file(path).resolve(), filename.resolve())
         self.assertNotRegex(html, r'(?i)<meta[^>]+name=["\']robots["\'][^>]+noindex')
         self.assertIn(canonical, (ROOT / "sitemap.xml").read_text(encoding="utf-8"))

@@ -225,7 +225,6 @@ RewriteRule ^blog/what\-is\-included\-limo\-rental\-dallas$ /blog/what-is-includ
 RewriteRule ^blog/what\-to\-do\-in\-fort\-worth\-texas\-by\-limo$ /blog/what-to-do-in-fort-worth-texas-by-limo/ [R=301,L]
 RewriteRule ^blog/why\-choose\-purple\-heart\-for\-your\-corporate\-transportation\-needs\-in\-austin$ /blog/why-choose-purple-heart-for-your-corporate-transportation-needs-in-austin/ [R=301,L]
 RewriteRule ^blog/world\-cup\-2026\-dallas\-limo\-service\-guide$ /blog/world-cup-2026-dallas-limo-service-guide/ [R=301,L]
-# NOTE: /api/distance -> /.netlify/functions/distance requires a serverless backend; not portable to Apache.
 
 # --- 3. Directory index aliases -> canonical directory URLs ---
 RewriteCond %{THE_REQUEST} \s/+(.+/)?index\.html[\s?] [NC]

@@ -8,7 +8,9 @@
 (function () {
   'use strict';
 
-  var KEY_ENDPOINT = '/api/google-maps-browser-key';
+  // Static file written at build time from GOOGLE_MAPS_BROWSER_API_KEY
+  // (a website-restricted browser key; it is public by design).
+  var KEY_ENDPOINT = '/maps-browser-key.json';
   var TX_OK_BOUNDS = {
     west: -106.65,
     north: 37.05,

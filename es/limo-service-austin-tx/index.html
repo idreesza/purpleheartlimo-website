@@ -184,7 +184,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <p class="sub">Completa el formulario — confirmaremos tu reserva y enviaremos los detalles a info@purpleheartlimo.com</p>
 <div class="alert alert-success" id="alertSuccess"></div>
 <div class="alert alert-error" id="alertError"></div>
-<form id="bookingForm">
+<form id="bookingForm"><div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off" value=""></label></div>
 <div class="form-row">
 <div class="form-group"><label>Nombre *</label><input name="first_name" placeholder="Juan" required="" type="text"/></div>
 <div class="form-group"><label>Apellido *</label><input name="last_name" placeholder="García" required="" type="text"/></div>
@@ -283,7 +283,7 @@ document.getElementById('bookingForm').addEventListener('submit', async function
   ok.classList.remove('show'); err.classList.remove('show');
   const f=Object.fromEntries(new FormData(this));const data={name:[f.first_name,f.last_name].filter(Boolean).join(' ').trim(),email:f.email,phone:f.phone,service:f.service,vehicle:f.vehicle,passengers:f.passengers||'',date:f.pickup_date,time:f.pickup_time,pickup:f.pickup_address,dropoff:f.dropoff_address,message:f.notes||'',city:f.city||''};
   try {
-    const res = await PHLLeadFetch('/.netlify/functions/contact', {
+    const res = await PHLLeadFetch('/api/send', {
       method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
     });
     const json = await res.json();

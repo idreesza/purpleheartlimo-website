@@ -1,6 +1,11 @@
-/* Shared EmailJS sender for the booking pages.
- * The browser SDK is loaded only when a booking is submitted so the booking
- * shell does not add another third-party request during normal page loading.
+/* Purple Heart Limo — shared form sender.
+ *
+ * Every public form submits through sendBookingEmail(), which POSTs JSON to
+ * the site's single serverless function /api/send. That function validates
+ * the request and emails it (and a confirmation to the visitor, when they
+ * gave an email address). The recipients live only in server configuration.
+ *
+ * buildTemplateParams() keeps the field names the pages already use.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -11,13 +16,8 @@
 }(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
-  const SDK_URL = 'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
-  const PUBLIC_KEY = 'coK69SSFSbc1x8dc6';
-  const SERVICE_ID = 'service_53lh00r';
-  const TEMPLATE_ID = 'template_xwek3ac';
-  const RECIPIENTS = 'j.zaatreh@gmail.com,idrees.csst@gmail.com';
-  let sdkPromise = null;
-  let initialized = false;
+  var ENDPOINT = '/api/send';
+  var HONEYPOT_SELECTOR = 'input[name="website"]';
 
   function valueOrDash(value) {
     if (Array.isArray(value)) value = value.join(' → ');
@@ -28,9 +28,7 @@
   function buildTemplateParams(data) {
     data = data || {};
     return {
-      // The EmailJS template must use To Email={{to_email}} in its dashboard
-      // settings; the browser request supplies both explicit recipients.
-      to_email: RECIPIENTS,
+      form: data.form || 'Booking request',
       from_name: valueOrDash(data.name),
       phone: valueOrDash(data.phone),
       email: valueOrDash(data.email),
@@ -43,9 +41,6 @@
       flight: valueOrDash(data.flight),
       notes: valueOrDash(data.notes || data.summary),
       source: valueOrDash(data.source || 'Booking Page'),
-
-      // Keep the same details available as individual template variables as
-      // well as in the complete notes summary.
       passengers: valueOrDash(data.passengers),
       stops: valueOrDash(data.stops),
       end_date: valueOrDash(data.endDate !== undefined ? data.endDate : data.end_date),
@@ -57,97 +52,64 @@
     };
   }
 
-  function findLoadedSdk() {
-    return root && root.emailjs && typeof root.emailjs.send === 'function'
-      ? root.emailjs
-      : null;
-  }
-
-  function initialize(sdk) {
-    if (!initialized) {
-      sdk.init({ publicKey: PUBLIC_KEY });
-      initialized = true;
+  /* Value of any filled honeypot on the page (humans never see these). */
+  function honeypotValue() {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll) return '';
+    var traps = doc.querySelectorAll(HONEYPOT_SELECTOR);
+    for (var i = 0; i < traps.length; i++) {
+      if ((traps[i].value || '').trim()) return traps[i].value;
     }
-    return sdk;
+    return '';
   }
 
-  function loadSdk() {
-    const loaded = findLoadedSdk();
-    if (loaded) return Promise.resolve(initialize(loaded));
-    if (sdkPromise) return sdkPromise;
-    if (!root || !root.document) {
+  function pageLang() {
+    var el = root.document && root.document.documentElement;
+    return (el && el.getAttribute('lang')) || 'en';
+  }
+
+  function pagePath() {
+    return (root.location && root.location.pathname) || '';
+  }
+
+  /* POST a submission to /api/send. Resolves with the parsed JSON on
+     success; rejects with the server's message otherwise. */
+  function submit(payload, options) {
+    options = options || {};
+    var fetchImpl = options.fetch || root.fetch;
+    if (typeof fetchImpl !== 'function') {
       return Promise.reject(new Error('Email service is unavailable.'));
     }
-
-    sdkPromise = new Promise(function (resolve, reject) {
-      const document = root.document;
-      const existing = document.querySelector('script[data-phl-emailjs],script[src*="@emailjs/browser"]');
-      const script = existing || document.createElement('script');
-      let settled = false;
-
-      function fail() {
-        sdkPromise = null;
-        if (!settled) {
-          settled = true;
-          reject(new Error('Email service is unavailable.'));
-        }
-      }
-
-      function finish() {
-        if (settled) return;
-        const sdk = findLoadedSdk();
-        if (!sdk) {
-          fail();
-          return;
-        }
-        settled = true;
-        try {
-          resolve(initialize(sdk));
-        } catch (_) {
-          sdkPromise = null;
-          reject(new Error('Email service is unavailable.'));
-        }
-      }
-
-      script.addEventListener('load', finish, { once: true });
-      script.addEventListener('error', function () {
-        fail();
-      }, { once: true });
-      if (!existing) {
-        script.src = SDK_URL;
-        script.async = true;
-        script.dataset.phlEmailjs = 'true';
-        document.head.appendChild(script);
-      } else {
-        // A script already in the document may have loaded before listeners
-        // were attached, so check once more on the next task.
-        root.setTimeout(finish, 0);
-      }
+    var body = {};
+    for (var key in payload) {
+      if (Object.prototype.hasOwnProperty.call(payload, key)) body[key] = payload[key];
+    }
+    if (!body.website) body.website = honeypotValue();
+    if (!body.lang) body.lang = pageLang();
+    if (!body.page) body.page = pagePath();
+    return Promise.resolve(fetchImpl(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })).then(function (response) {
+      return Promise.resolve(response.json ? response.json() : {}).catch(function () { return {}; })
+        .then(function (result) {
+          if (!response.ok || !result || !result.success) {
+            throw new Error((result && result.error) || 'Email service did not accept the request.');
+          }
+          return { status: 200, text: 'OK', result: result };
+        });
     });
-    return sdkPromise;
   }
 
   function sendBookingEmail(templateParams, options) {
-    options = options || {};
-    const sdkPromiseForRequest = options.emailjs
-      ? Promise.resolve(options.emailjs)
-      : loadSdk();
-    return sdkPromiseForRequest.then(function (sdk) {
-      if (!sdk || typeof sdk.send !== 'function') {
-        throw new Error('Email service is unavailable.');
-      }
-      if (!options.emailjs) initialize(sdk);
-      return Promise.resolve(sdk.send(SERVICE_ID, TEMPLATE_ID, templateParams)).then(function (response) {
-        if (!response || Number(response.status) !== 200) {
-          throw new Error('Email service did not accept the request.');
-        }
-        return response;
-      });
-    });
+    return submit(templateParams || {}, options);
   }
 
   return {
+    endpoint: ENDPOINT,
     buildTemplateParams: buildTemplateParams,
-    sendBookingEmail: sendBookingEmail
+    sendBookingEmail: sendBookingEmail,
+    submit: submit
   };
 }));

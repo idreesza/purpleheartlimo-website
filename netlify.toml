@@ -1,6 +1,8 @@
+# Redirect source list for the static Vercel build (scripts/gen_vercel.py turns
+# these into vercel.json; scripts/gen_htaccess.py into .htaccess). Netlify is not
+# the host.
 [build]
   publish = "."
-  functions = "netlify/functions"
 
 [build.environment]
   NODE_VERSION = "18"
@@ -1020,16 +1022,6 @@
   from = "/blog/world-cup-2026-dallas-limo-service-guide"
   to = "/blog/world-cup-2026-dallas-limo-service-guide/"
   status = 301
-
-# ─────────────────────────────────────────────────────────────
-# 3c. API proxy → serverless functions (Google Routes drive-time
-#     for the booking price estimate). Query string is preserved
-#     automatically. Keeps the API key server-side.
-# ─────────────────────────────────────────────────────────────
-[[redirects]]
-  from   = "/api/distance"
-  to     = "/.netlify/functions/distance"
-  status = 200
 
 # ─────────────────────────────────────────────────────────────
 # 4. Custom 404 page — MUST stay last

@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { buildTemplateParams, sendBookingEmail } = require('../js/booking-email.js');
+const { buildTemplateParams, sendBookingEmail, endpoint } = require('../js/booking-email.js');
 
 const trip = {
   name: 'Jordan Zaatreh',
@@ -15,7 +15,7 @@ const trip = {
   time: '8:30 PM',
   vehicle: 'Executive Sprinter',
   flight: 'AA123',
-  notes: '=== BOOKING REQUEST ===\nPASSENGERS: 7\nSTOPS: Downtown → Hotel\nEND DATE: 2026-07-13\nEND TIME: 12:30 AM\nQUOTE: $480\nSPECIAL REQUESTS: Child seat',
+  notes: '=== BOOKING REQUEST ===\nPASSENGERS: 7',
   passengers: '7',
   stops: 'Downtown → Hotel',
   endDate: '2026-07-13',
@@ -25,52 +25,46 @@ const trip = {
   source: 'Booking Page'
 };
 
-test('builds one complete EmailJS payload for both recipients', () => {
-  const payload = buildTemplateParams(trip);
+function fakeFetch(status, body) {
+  const calls = [];
+  const fn = async (url, init) => {
+    calls.push({ url, init, body: JSON.parse(init.body) });
+    return { ok: status === 200, status, json: async () => body };
+  };
+  fn.calls = calls;
+  return fn;
+}
 
-  assert.equal(payload.to_email, 'j.zaatreh@gmail.com,idrees.csst@gmail.com');
+test('builds one complete payload and never carries recipients', () => {
+  const payload = buildTemplateParams(trip);
+  assert.equal(payload.to_email, undefined);
   for (const field of ['from_name', 'phone', 'email', 'service', 'pickup', 'dropoff',
     'date', 'time', 'vehicle', 'flight', 'notes', 'source', 'passengers', 'stops',
     'end_date', 'end_time', 'quote', 'special_requests']) {
     assert.ok(Object.prototype.hasOwnProperty.call(payload, field), `missing ${field}`);
   }
-  assert.match(payload.notes, /PASSENGERS: 7/);
-  assert.match(payload.notes, /END TIME: 12:30 AM/);
+  assert.equal(payload.flight, 'AA123');
   assert.equal(payload.special_requests, 'Child seat');
 });
 
-test('sends the payload once and accepts only HTTP 200', async () => {
-  const payload = buildTemplateParams(trip);
-  const calls = [];
-  const client = {
-    send: async (...args) => {
-      calls.push(args);
-      return { status: 200, text: 'OK' };
-    }
-  };
-
-  const result = await sendBookingEmail(payload, { emailjs: client });
-
+test('posts once to /api/send and resolves only on success', async () => {
+  const fetch = fakeFetch(200, { success: true, message: 'ok' });
+  const result = await sendBookingEmail(buildTemplateParams(trip), { fetch });
+  assert.equal(endpoint, '/api/send');
   assert.equal(result.status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0][2], payload);
+  assert.equal(fetch.calls.length, 1);
+  assert.equal(fetch.calls[0].url, '/api/send');
+  assert.equal(fetch.calls[0].init.method, 'POST');
+  assert.equal(fetch.calls[0].body.from_name, 'Jordan Zaatreh');
+  assert.equal(fetch.calls[0].body.website, '');
 });
 
-test('rejects a failed EmailJS response without another send', async () => {
-  let calls = 0;
-  const client = {
-    send: async () => {
-      calls += 1;
-      return { status: 500 };
-    }
-  };
-
-  await assert.rejects(sendBookingEmail(buildTemplateParams(trip), { emailjs: client }));
-  assert.equal(calls, 1);
+test('rejects a failed response with the server message', async () => {
+  const fetch = fakeFetch(400, { error: 'Please enter your name.' });
+  await assert.rejects(sendBookingEmail(buildTemplateParams(trip), { fetch }), /enter your name/);
+  assert.equal(fetch.calls.length, 1);
 });
 
 test('keeps an optional email field safe when omitted', () => {
-  const payload = buildTemplateParams({ ...trip, email: '' });
-  assert.equal(payload.email, '—');
-  assert.equal(payload.to_email, 'j.zaatreh@gmail.com,idrees.csst@gmail.com');
+  assert.equal(buildTemplateParams({ ...trip, email: '' }).email, '—');
 });

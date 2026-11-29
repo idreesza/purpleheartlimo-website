@@ -215,7 +215,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <div>
 <span class="section-label">Send a Message</span>
 <h2 style="font-size:clamp(1.6rem,2.6vw,2.2rem);color:#0a0a0a;margin-bottom:24px;font-weight:300;">Tell us how we can <em style="color:#C9A84C;font-style:italic;">help</em></h2>
-<form class="cf-form" id="cf-form" onsubmit="return submitContactForm(event)">
+<form class="cf-form" id="cf-form" onsubmit="return submitContactForm(event)"><div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off" value=""></label></div>
 <label for="cf-name">Your Name *</label>
 <input id="cf-name" name="name" required="" type="text"/>
 <div class="field-error" id="cf-name-error"></div>
@@ -339,7 +339,7 @@ function submitContactForm(e){
     document.getElementById(success?'cf-success':'cf-fail').style.display='block';
     if(success){if(window.PHLTrackLead)window.PHLTrackLead(e.target);e.target.reset();}
   };
-  PHLLeadFetch('/.netlify/functions/contact', {
+  PHLLeadFetch('/api/send', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ name:name, email:email, phone:phone, service:subject, message:message })

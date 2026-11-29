@@ -365,7 +365,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div class="inner">
     <span class="section-label">Real-Time Flight Status</span>
     <h1>Track Your Flight <em>Instantly</em></h1>
-    <p>Enter your flight number below for live status, estimated arrival, terminal &amp; gate info — plus live traffic conditions at all four Texas airports.</p>
+    <p>Enter your flight number below to open its live status, estimated arrival, terminal &amp; gate info on FlightAware and your airline’s site — plus live traffic conditions at all four Texas airports.</p>
     <div class="search-card">
       <h2>✈️ Flight Status Lookup</h2>
       <div class="single-search-row">
@@ -873,22 +873,9 @@ async function trackFlight() {
   const txt = document.getElementById('trackBtnTxt');
   const spinner = document.getElementById('trackSpinner');
 
-  btn.disabled = true;
-  txt.textContent = 'Fetching…';
-  spinner.style.display = 'block';
-
-  let flight = null;
-  try {
-    const resp = await fetch(
-      `/.netlify/functions/flights?flight=${encodeURIComponent(raw)}`,
-      { signal: AbortSignal.timeout(12000) }
-    );
-    if(resp.ok) {
-      const data = await resp.json();
-      if(data.data && data.data.length > 0) flight = data.data[0];
-    }
-  } catch(e) { /* fall through — show deep links only */ }
-
+  // Static site: no live flight lookup. Show the airline and tracking-site
+  // links for this flight number.
+  const flight = null;
   btn.disabled = false;
   txt.textContent = '🔍 Track Flight';
   spinner.style.display = 'none';

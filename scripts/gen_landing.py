@@ -154,7 +154,7 @@ document.getElementById('bookingForm').addEventListener('submit', async function
     pickup:f.pickup_address,dropoff:f.dropoff_address,message:f.notes||'',city:f.city||''
   };
   try{
-    const res=await PHLLeadFetch('/.netlify/functions/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const res=await PHLLeadFetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const json=await res.json();
     if(res.ok&&json.success){ok.textContent="\\u2713 Booking request received! We'll confirm within 30 minutes. Check your email and phone.";ok.classList.add('show');if(window.PHLTrackLead)window.PHLTrackLead(this);this.reset();}
     else{throw new Error(json.error||'Error');}
@@ -275,7 +275,9 @@ def render(p):
     parts.append('<h2>%s</h2>' % esc(p["form_title"]))
     parts.append('<p class="sub">Fill out the form &mdash; we\'ll confirm your booking and send details to info@purpleheartlimo.com</p>')
     parts.append('<div class="alert alert-success" id="alertSuccess"></div><div class="alert alert-error" id="alertError"></div>')
-    parts.append('<form id="bookingForm">')
+    parts.append('<form id="bookingForm">'
+                 '<div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">'
+                 '<label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off" value=""></label></div>')
     parts.append('<div class="form-row"><div class="form-group"><label>First Name *</label><input name="first_name" placeholder="John" required="" type="text"/></div><div class="form-group"><label>Last Name *</label><input name="last_name" placeholder="Smith" required="" type="text"/></div></div>')
     # Example number uses the page's own metro area code (Austin 512,
     # Houston 713, otherwise DFW 214) so DFW pages don't show Austin copy.
@@ -302,7 +304,7 @@ def render(p):
     parts.append('<section class="related"><div class="inner"><div class="section-header"><span class="section-label">Explore More</span><h2 class="section-title">Related Services</h2></div><div class="related-grid">%s</div></div></section>' % related_html(p["related"]))
     parts.append(FOOTER)
     parts.append(SCRIPT)
-    # Booking form is delivered by email via EmailJS (PHLLeadFetch).
+    # Booking form is emailed through /api/send (PHLLeadFetch).
     parts.append('<script src="/js/booking-email.js" defer></script>\n'
                  '<script src="/js/lead-submit.js" defer></script>\n')
     parts.append('</body></html>')

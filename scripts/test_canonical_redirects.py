@@ -8,7 +8,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from server import _canonical_redirect_target  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+from site_routes import _canonical_redirect_target  # noqa: E402
 
 DUPLICATES = {
     "/limo-service-dallas-tx/index.html": "/limo-service-dallas-tx/",
@@ -47,7 +48,7 @@ class CanonicalRedirectTests(unittest.TestCase):
             self.assertIsNone(_canonical_redirect_target(str(ROOT), path), target)
 
     def test_unknown_and_api_paths_untouched(self):
-        for path in ("/nope-xyz", "/api/hourly-hub", "/css/global.css", "/../server.py"):
+        for path in ("/nope-xyz", "/api/send", "/css/global.css", "/../netlify.toml"):
             self.assertIsNone(_canonical_redirect_target(str(ROOT), path), path)
 
     def test_internal_links_use_canonical_urls(self):

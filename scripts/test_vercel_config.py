@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""vercel.json must be current, redirect in one hop, and rewrite to real files;
-the Vercel function must restore the original request path."""
+"""vercel.json must be current, redirect in one hop, rewrite to real files,
+use path-to-regexp sources only, and route nothing to a server."""
 from pathlib import Path
-import importlib.util
 import json
+import re
 import sys
 import unittest
 
@@ -12,9 +12,6 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import gen_vercel  # noqa: E402
 
-spec = importlib.util.spec_from_file_location("vercel_fn", ROOT / "api" / "index.py")
-vercel_fn = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(vercel_fn)
 
 
 class VercelConfigTests(unittest.TestCase):
@@ -35,8 +32,6 @@ class VercelConfigTests(unittest.TestCase):
     def test_static_rewrites_point_at_existing_files(self):
         for rule in self.config["rewrites"]:
             dest = rule["destination"]
-            if dest.startswith("/api/index"):
-                continue
             self.assertTrue((ROOT / dest.lstrip("/")).is_file(), rule)
 
     def test_sitemap_urls_are_not_redirected(self):
@@ -46,19 +41,19 @@ class VercelConfigTests(unittest.TestCase):
             path = url.split("</loc>")[0].replace("https://purpleheartlimo.com", "")
             self.assertNotIn(path, sources)
 
-    def test_dynamic_endpoints_reach_the_function(self):
-        rewritten = {r["source"] for r in self.config["rewrites"]
-                     if r["destination"].startswith("/api/index")}
-        for path in gen_vercel.DYNAMIC:
-            self.assertIn(path, rewritten)
+    def test_sources_use_path_to_regexp_without_raw_regex_groups(self):
+        rules = self.config["redirects"] + self.config["rewrites"] + self.config["headers"]
+        for rule in rules:
+            self.assertNotRegex(rule["source"], r"[()\\]|\.\*", rule)
+        self.assertEqual({h["source"] for h in self.config["headers"]}, {"/:path*"})
 
-    def test_function_restores_original_path(self):
-        restore = vercel_fn.restore_original_path
-        self.assertEqual(restore("/api/index?__path=/api/distance&origin=a%20b"),
-                         "/api/distance?origin=a+b")
-        self.assertEqual(restore("/api/index?__path=/config.js"), "/config.js")
-        self.assertEqual(restore("/api/index"), "/api/index")
-        self.assertEqual(restore("/api/index?__path=http://evil"), "/api/index?__path=http://evil")
+    def test_static_only_except_the_send_function(self):
+        self.assertEqual(set(self.config["functions"]), {"api/send.ts"})
+        self.assertEqual(sorted(p.name for p in (ROOT / "api").iterdir()), ["send.ts"])
+        for rule in self.config["rewrites"]:
+            self.assertFalse(rule["destination"].startswith("/api/"), rule)
+        for gone in ("server.py", "api/index.py", "netlify/functions"):
+            self.assertFalse((ROOT / gone).exists(), gone)
 
 
 if __name__ == "__main__":

@@ -134,7 +134,7 @@ test('serializes edited modal fields instead of the original page snapshot', () 
   assert.equal(data.vehicleId, 'luxsedan');
 });
 
-test('builds an EmailJS-ready payload containing every edited request detail', () => {
+test('builds an /api/send payload containing every edited request detail', () => {
   const payload = buildBookingPayload({
     firstName: 'Ada',
     lastName: 'Lovelace',
