@@ -32,3 +32,4 @@
 - [Google autocomplete](google-autocomplete.md) — browser-only Places credential, single lazy loader, and actual RPC authorization checks; keep routing/pricing separate.
 - [Retired article policy](retired-article-policy.md) — owner approved restoring original prom guides and retiring unrecovered articles, not generic homepage redirects.
 - [Editorial evidence](editorial-evidence.md) — repeated marketing copy is not verification; resolve conflicting policies before publishing specific promises.
+- [vercel-static branch](vercel-static-branch.md) — Vercel branch is static + api/send.ts only; forms → /api/send, routing in browser, 410s become 404.

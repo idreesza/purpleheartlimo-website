@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Vercel build: produce dist/ = public site files + minified, cache-versioned
-pages from compiled-static/ (same output server.py serves in production).
+pages from compiled-static/. The output is plain static files.
 
 Run by Vercel as the buildCommand (see vercel.json). Private files (Python,
-config, scripts, briefs) are filtered with the same rule server.py uses.
+config, scripts, briefs) and retired (formerly 410) pages are left out, so
+those URLs answer a real 404. GOOGLE_MAPS_BROWSER_API_KEY, if set, is written
+to /maps-browser-key.json for the browser-side address autocomplete.
 """
 from pathlib import Path
+import json
+import os
 import shutil
 import sys
 
@@ -15,22 +19,34 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 import build_static_assets  # noqa: E402
-from server import Handler  # noqa: E402
+from site_routes import is_private_path, retired_paths  # noqa: E402
 
 # Repo-only files that are not part of the public site.
 SKIP_TOP = {'api', 'dist', 'exports', 'reports', 'screenshots', 'compiled-static',
             'generated-artifacts', 'netlify', 'scripts', 'node_modules'}
 SKIP_FILES = {'vercel.json', 'package.json', 'package-lock.json', 'Dockerfile',
-              'render.yaml', 'server.py', 'netlify.toml'}
+              'render.yaml', 'netlify.toml', 'tsconfig.json', '.htaccess'}
+
+
+def _retired_files():
+    files = set()
+    for url in retired_paths():
+        stem = url.strip('/')
+        if stem:
+            files.update({stem, stem + '.html', stem + '/index.html'})
+    return files
+
+
+RETIRED_FILES = _retired_files()
 
 
 def is_public(rel):
     parts = rel.split('/')
     if parts[0] in SKIP_TOP or rel in SKIP_FILES or rel.startswith('images/_orig/'):
         return False
-    if rel.endswith('.md'):
+    if rel.endswith('.md') or rel in RETIRED_FILES:
         return False
-    return not Handler._private_static_path('/' + rel)
+    return not is_private_path('/' + rel)
 
 
 def main():
@@ -47,6 +63,11 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
         copied += 1
+    DIST.mkdir(parents=True, exist_ok=True)
+    key = os.environ.get('GOOGLE_MAPS_BROWSER_API_KEY', '').strip()
+    (DIST / 'maps-browser-key.json').write_text(json.dumps({'key': key}) + '\n', encoding='utf-8')
+    if not key:
+        print('note: GOOGLE_MAPS_BROWSER_API_KEY not set; address autocomplete will show manual entry')
     print(f'dist/: {copied} public files')
 
 

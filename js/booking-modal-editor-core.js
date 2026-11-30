@@ -3,7 +3,7 @@
  * The browser editor and the Node tests both use these functions so the
  * payload sent after an edit is built from one explicit snapshot.  Keeping
  * this layer DOM-free also makes it difficult for a stale page value to leak
- * into the final EmailJS request.
+ * into the final /api/send request.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {

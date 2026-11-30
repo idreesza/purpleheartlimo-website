@@ -1078,22 +1078,10 @@ function selectedCoordinates(address){
   return null;
 }
 async function fetchDistance(origin, destination){
-  const originPoint = selectedCoordinates(origin);
-  const destinationPoint = selectedCoordinates(destination);
-  const k = JSON.stringify([origin, destination, originPoint, destinationPoint]);
+  // Driving distance is computed in the browser (js/routing.js via js/pricing.js).
+  const k = JSON.stringify([origin, destination]);
   if(_estCache[k]) return _estCache[k];
-  let url = `/api/distance?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
-  if(originPoint) url += `&originLat=${encodeURIComponent(originPoint.lat)}&originLon=${encodeURIComponent(originPoint.lon)}`;
-  if(destinationPoint) url += `&destinationLat=${encodeURIComponent(destinationPoint.lat)}&destinationLon=${encodeURIComponent(destinationPoint.lon)}`;
-  const r = await fetch(url);
-  let d = {};
-  try { d = await r.json(); } catch(e){}
-  if(!r.ok || d.error){
-    const msg = d.error==='PERMISSION_DENIED' || (d.message||'').includes('blocked')
-      ? 'Live pricing temporarily unavailable — showing base rate.'
-      : (d.error || 'distance unavailable');
-    throw new Error(msg);
-  }
+  const d = await window.phlFetchDistance(origin, destination);
   _estCache[k] = d;
   return d;
 }
@@ -1295,7 +1283,7 @@ async function confirmAndSend(){
     // Use the site's real Netlify contact contract. A request is successful
     // only when the server acknowledges it; never turn a network/API error
     // into a false "Request received" message.
-    const response=await fetch('/.netlify/functions/contact',{
+    const response=await fetch('/api/send',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
@@ -1802,14 +1790,11 @@ document.getElementById('carCarousel').addEventListener('mouseleave',()=>{_carAu
     return null;
   }
   async function hourlyHubAvailable(pickup) {
+    // Hourly prices are shown only when the pickup can be located and routed
+    // from a hub (computed in the browser by js/routing.js).
     try {
-      const point = addressCoordinates(pickup);
-      let url = '/api/hourly-hub?pickup=' + encodeURIComponent(pickup || '');
-      if (point) url += '&lat=' + encodeURIComponent(point.lat) + '&lon=' + encodeURIComponent(point.lon);
-      const response = await fetch(url, { credentials: 'same-origin' });
-      if (!response.ok) return false;
-      const result = await response.json();
-      return result && result.available === true;
+      const routing = await window.phlRouting();
+      return await routing.hourlyAvailable(pickup || '');
     } catch (_) {
       return false;
     }

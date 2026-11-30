@@ -6,14 +6,13 @@
   "outputDirectory": "dist",
   "cleanUrls": false,
   "functions": {
-    "api/index.py": {
-      "includeFiles": "{server.py,netlify.toml,404.html}",
-      "maxDuration": 30
+    "api/send.ts": {
+      "maxDuration": 15
     }
   },
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/:path*",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -38,7 +37,7 @@
       ]
     },
     {
-      "source": "/(.*)",
+      "source": "/:path*",
       "has": [
         {
           "type": "query",
@@ -54,6 +53,17 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.purpleheartlimo.com"
+        }
+      ],
+      "destination": "https://purpleheartlimo.com/:path*",
+      "statusCode": 301
+    },
     {
       "source": "/about",
       "destination": "/about.html",
@@ -77,17 +87,7 @@
     {
       "source": "/blog",
       "destination": "/blog/",
-      "statusCode": 301,
-      "missing": [
-        {
-          "type": "query",
-          "key": "q"
-        },
-        {
-          "type": "query",
-          "key": "p"
-        }
-      ]
+      "statusCode": 301
     },
     {
       "source": "/blog/5-common-misconceptions-about-limousine-services-debunked",
@@ -3187,110 +3187,6 @@
   ],
   "rewrites": [
     {
-      "source": "/blog/a-comprehensive-guide-to-transportation-services-in-austin--texas",
-      "destination": "/api/index?__path=/blog/a-comprehensive-guide-to-transportation-services-in-austin--texas"
-    },
-    {
-      "source": "/blog/a-comprehensive-guide-to-transportation-services-in-austin--texas/",
-      "destination": "/api/index?__path=/blog/a-comprehensive-guide-to-transportation-services-in-austin--texas/"
-    },
-    {
-      "source": "/blog/case-study--success-stories-from-austin-s-prom-season-limo-bookings",
-      "destination": "/api/index?__path=/blog/case-study--success-stories-from-austin-s-prom-season-limo-bookings"
-    },
-    {
-      "source": "/blog/case-study--success-stories-from-austin-s-prom-season-limo-bookings/",
-      "destination": "/api/index?__path=/blog/case-study--success-stories-from-austin-s-prom-season-limo-bookings/"
-    },
-    {
-      "source": "/blog/exploring-advanced-limousine-booking-systems--a-look-at-purple-heart-limo-s-technology",
-      "destination": "/api/index?__path=/blog/exploring-advanced-limousine-booking-systems--a-look-at-purple-heart-limo-s-technology"
-    },
-    {
-      "source": "/blog/exploring-advanced-limousine-booking-systems--a-look-at-purple-heart-limo-s-technology/",
-      "destination": "/api/index?__path=/blog/exploring-advanced-limousine-booking-systems--a-look-at-purple-heart-limo-s-technology/"
-    },
-    {
-      "source": "/blog/how-purple-heart-limousine-uses-ai-for-seamless-booking-experiences",
-      "destination": "/api/index?__path=/blog/how-purple-heart-limousine-uses-ai-for-seamless-booking-experiences"
-    },
-    {
-      "source": "/blog/how-purple-heart-limousine-uses-ai-for-seamless-booking-experiences/",
-      "destination": "/api/index?__path=/blog/how-purple-heart-limousine-uses-ai-for-seamless-booking-experiences/"
-    },
-    {
-      "source": "/blog/the-future-of-transportation-booking-systems--how-innovations-are-changing-the-game",
-      "destination": "/api/index?__path=/blog/the-future-of-transportation-booking-systems--how-innovations-are-changing-the-game"
-    },
-    {
-      "source": "/blog/the-future-of-transportation-booking-systems--how-innovations-are-changing-the-game/",
-      "destination": "/api/index?__path=/blog/the-future-of-transportation-booking-systems--how-innovations-are-changing-the-game/"
-    },
-    {
-      "source": "/blog/why-austin-locals-love-purple-heart-limousine-services",
-      "destination": "/api/index?__path=/blog/why-austin-locals-love-purple-heart-limousine-services"
-    },
-    {
-      "source": "/blog/why-austin-locals-love-purple-heart-limousine-services/",
-      "destination": "/api/index?__path=/blog/why-austin-locals-love-purple-heart-limousine-services/"
-    },
-    {
-      "source": "/blog/why-purple-heart-limousine-stands-out-among-austin-s-limo-services",
-      "destination": "/api/index?__path=/blog/why-purple-heart-limousine-stands-out-among-austin-s-limo-services"
-    },
-    {
-      "source": "/blog/why-purple-heart-limousine-stands-out-among-austin-s-limo-services/",
-      "destination": "/api/index?__path=/blog/why-purple-heart-limousine-stands-out-among-austin-s-limo-services/"
-    },
-    {
-      "source": "/html/head/title",
-      "destination": "/api/index?__path=/html/head/title"
-    },
-    {
-      "source": "/html/head/title/",
-      "destination": "/api/index?__path=/html/head/title/"
-    },
-    {
-      "source": "/blog",
-      "has": [
-        {
-          "type": "query",
-          "key": "q"
-        }
-      ],
-      "destination": "/api/index?__path=/blog"
-    },
-    {
-      "source": "/blog",
-      "has": [
-        {
-          "type": "query",
-          "key": "p"
-        }
-      ],
-      "destination": "/api/index?__path=/blog"
-    },
-    {
-      "source": "/blog/",
-      "has": [
-        {
-          "type": "query",
-          "key": "q"
-        }
-      ],
-      "destination": "/api/index?__path=/blog/"
-    },
-    {
-      "source": "/blog/",
-      "has": [
-        {
-          "type": "query",
-          "key": "p"
-        }
-      ],
-      "destination": "/api/index?__path=/blog/"
-    },
-    {
       "source": "/blog/addison-restaurant-row",
       "destination": "/blog/addison-restaurant-row.html"
     },
@@ -3557,42 +3453,6 @@
     {
       "source": "/blog/uptown-dallas-guide",
       "destination": "/blog/uptown-dallas-guide.html"
-    },
-    {
-      "source": "/.netlify/functions/contact",
-      "destination": "/api/index?__path=/.netlify/functions/contact"
-    },
-    {
-      "source": "/api/contact",
-      "destination": "/api/index?__path=/api/contact"
-    },
-    {
-      "source": "/api/distance",
-      "destination": "/api/index?__path=/api/distance"
-    },
-    {
-      "source": "/api/positioning",
-      "destination": "/api/index?__path=/api/positioning"
-    },
-    {
-      "source": "/api/hourly-hub",
-      "destination": "/api/index?__path=/api/hourly-hub"
-    },
-    {
-      "source": "/api/google-maps-browser-key",
-      "destination": "/api/index?__path=/api/google-maps-browser-key"
-    },
-    {
-      "source": "/config.js",
-      "destination": "/api/index?__path=/config.js"
-    },
-    {
-      "source": "/.netlify/functions/flights",
-      "destination": "/api/index?__path=/.netlify/functions/flights"
-    },
-    {
-      "source": "/api/flights",
-      "destination": "/api/index?__path=/api/flights"
     }
   ]
 }

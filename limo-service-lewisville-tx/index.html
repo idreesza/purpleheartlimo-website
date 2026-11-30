@@ -168,7 +168,7 @@ footer{background:var(--dark2);border-top:1px solid rgba(255,255,255,0.07);paddi
 <h2>Request Lewisville Limo Service</h2>
 <p class="sub">Fill out the form &mdash; we'll confirm your booking and send details to info@purpleheartlimo.com</p>
 <div class="alert alert-success" id="alertSuccess"></div><div class="alert alert-error" id="alertError"></div>
-<form id="bookingForm">
+<form id="bookingForm"><div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off" value=""></label></div>
 <div class="form-row"><div class="form-group"><label>First Name *</label><input name="first_name" placeholder="John" required="" type="text"/></div><div class="form-group"><label>Last Name *</label><input name="last_name" placeholder="Smith" required="" type="text"/></div></div>
 <div class="form-row"><div class="form-group"><label>Phone *</label><input name="phone" placeholder="(214) 555-0100" required="" type="tel"/></div><div class="form-group"><label>Email *</label><input name="email" placeholder="you@email.com" required="" type="email"/></div></div>
 <div class="form-row"><div class="form-group"><label>Service Type *</label><select name="service" required=""><option value="">Select service...</option><option>DFW Airport Transfer</option>
@@ -242,7 +242,7 @@ document.getElementById('bookingForm').addEventListener('submit', async function
     pickup:f.pickup_address,dropoff:f.dropoff_address,message:f.notes||'',city:f.city||''
   };
   try{
-    const res=await PHLLeadFetch('/.netlify/functions/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const res=await PHLLeadFetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const json=await res.json();
     if(res.ok&&json.success){ok.textContent="\u2713 Booking request received! We'll confirm within 30 minutes. Check your email and phone.";ok.classList.add('show');if(window.PHLTrackLead)window.PHLTrackLead(this);this.reset();}
     else{throw new Error(json.error||'Error');}

@@ -21,49 +21,39 @@ function fakeMailer(result) {
   const sent = [];
   return {
     sent,
-    buildTemplateParams: (data) => ({ built: data }),
-    sendBookingEmail: (params) => { sent.push(params); return result; }
+    submit: (payload) => { sent.push(payload); return result; }
   };
 }
 
 const body = (o) => ({ method: 'POST', body: JSON.stringify(o) });
 
-test('sends the form payload through EmailJS and reports success', async () => {
-  const mailer = fakeMailer(Promise.resolve({ status: 200 }));
+test('passes the form payload to /api/send and reports success', async () => {
+  const mailer = fakeMailer(Promise.resolve({ status: 200, result: { success: true, message: 'Thanks' } }));
   const send = loadWith({ PHLBookingEmail: mailer, location: { pathname: '/limo-service-dallas-tx/' } });
-  const res = await send('/.netlify/functions/contact', body({
+  const res = await send('/api/send', body({
     name: 'Ana Ruiz', phone: '2145550100', message: 'Airport run', city: 'Dallas', flightNumber: 'AA1'
   }));
   assert.equal(res.ok, true);
-  assert.equal((await res.json()).success, true);
-  const data = mailer.sent[0].built;
+  assert.deepEqual(await res.json(), { success: true, message: 'Thanks' });
+  const data = mailer.sent[0];
   assert.equal(data.name, 'Ana Ruiz');
-  assert.match(data.notes, /Airport run/);
-  assert.match(data.notes, /City: Dallas/);
-  assert.equal(data.flight, 'AA1');
+  assert.equal(data.city, 'Dallas');
+  assert.equal(data.flightNumber, 'AA1');
   assert.match(data.source, /limo-service-dallas-tx/);
 });
 
-test('reports failure when EmailJS rejects', async () => {
-  const send = loadWith({ PHLBookingEmail: fakeMailer(Promise.reject(new Error('x'))) });
-  const res = await send('/x', body({ name: 'A' }));
+test('reports failure with the server message', async () => {
+  const send = loadWith({ PHLBookingEmail: fakeMailer(Promise.reject(new Error('Bad phone'))) });
+  const res = await send('/api/send', body({ name: 'A' }));
   assert.equal(res.ok, false);
-  assert.ok((await res.json()).error);
-});
-
-test('honeypot submissions succeed quietly without sending', async () => {
-  const mailer = fakeMailer(Promise.resolve({ status: 200 }));
-  const send = loadWith({ PHLBookingEmail: mailer });
-  const res = await send('/x', body({ name: 'Bot', website: 'spam.example' }));
-  assert.equal(res.ok, true);
-  assert.equal(mailer.sent.length, 0);
+  assert.equal((await res.json()).error, 'Bad phone');
 });
 
 test('missing name or missing mailer is an error, not a false success', async () => {
   const send = loadWith({ PHLBookingEmail: fakeMailer(Promise.resolve({})) });
-  assert.equal((await send('/x', body({ phone: '1' }))).ok, false);
+  assert.equal((await send('/api/send', body({ phone: '1' }))).ok, false);
   const noMailer = loadWith({});
-  assert.equal((await noMailer('/x', body({ name: 'A' }))).ok, false);
+  assert.equal((await noMailer('/api/send', body({ name: 'A' }))).ok, false);
 });
 
 test('every page posting a lead loads booking-email.js and lead-submit.js', () => {
@@ -85,11 +75,8 @@ test('every page posting a lead loads booking-email.js and lead-submit.js', () =
         !(html.includes('src="/js/booking-email.js"') && html.includes('src="/js/lead-submit.js"'))) {
       bad.push(rel + ': missing scripts');
     }
-    // Only the booking pages keep the old server call, inside a function
-    // that is replaced by their EmailJS confirmAndSend before it can run.
-    if (/(?<![\w.])fetch\(\s*['"]\/\.netlify\/functions\/contact/.test(html) &&
-        !['booking.html', 'es/booking.html'].includes(rel)) {
-      bad.push(rel + ': posts to server contact endpoint (needs SendGrid)');
+    if (/\.netlify\/functions|emailjs/i.test(html)) {
+      bad.push(rel + ': uses a removed backend or EmailJS');
     }
   }
   assert.deepEqual(bad, []);
