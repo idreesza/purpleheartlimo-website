@@ -2780,6 +2780,26 @@
       "statusCode": 301
     },
     {
+      "source": "/dallas-black-car-service/index.html",
+      "destination": "/dallas-black-car-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/dallas-black-car-service",
+      "destination": "/dallas-black-car-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/dallas-chauffeur-service/index.html",
+      "destination": "/dallas-chauffeur-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/dallas-chauffeur-service",
+      "destination": "/dallas-chauffeur-service/",
+      "statusCode": 301
+    },
+    {
       "source": "/dallas-corporate-car-service/index.html",
       "destination": "/dallas-corporate-car-service/",
       "statusCode": 301
@@ -2797,6 +2817,16 @@
     {
       "source": "/dallas-party-bus",
       "destination": "/dallas-party-bus/",
+      "statusCode": 301
+    },
+    {
+      "source": "/dallas-sprinter-van-rental/index.html",
+      "destination": "/dallas-sprinter-van-rental/",
+      "statusCode": 301
+    },
+    {
+      "source": "/dallas-sprinter-van-rental",
+      "destination": "/dallas-sprinter-van-rental/",
       "statusCode": 301
     },
     {
@@ -2902,6 +2932,46 @@
     {
       "source": "/flight-tracker/",
       "destination": "/flight-tracker.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/fort-worth-airport-car-service/index.html",
+      "destination": "/fort-worth-airport-car-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/fort-worth-airport-car-service",
+      "destination": "/fort-worth-airport-car-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/fort-worth-black-car-service/index.html",
+      "destination": "/fort-worth-black-car-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/fort-worth-black-car-service",
+      "destination": "/fort-worth-black-car-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/fort-worth-party-bus/index.html",
+      "destination": "/fort-worth-party-bus/",
+      "statusCode": 301
+    },
+    {
+      "source": "/fort-worth-party-bus",
+      "destination": "/fort-worth-party-bus/",
+      "statusCode": 301
+    },
+    {
+      "source": "/fort-worth-wedding-limo/index.html",
+      "destination": "/fort-worth-wedding-limo/",
+      "statusCode": 301
+    },
+    {
+      "source": "/fort-worth-wedding-limo",
+      "destination": "/fort-worth-wedding-limo/",
       "statusCode": 301
     },
     {
@@ -3062,6 +3132,36 @@
     {
       "source": "/night-out-limo/",
       "destination": "/night-out-limo.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/plano-chauffeur-service/index.html",
+      "destination": "/plano-chauffeur-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/plano-chauffeur-service",
+      "destination": "/plano-chauffeur-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/plano-party-bus/index.html",
+      "destination": "/plano-party-bus/",
+      "statusCode": 301
+    },
+    {
+      "source": "/plano-party-bus",
+      "destination": "/plano-party-bus/",
+      "statusCode": 301
+    },
+    {
+      "source": "/plano-wedding-limo/index.html",
+      "destination": "/plano-wedding-limo/",
+      "statusCode": 301
+    },
+    {
+      "source": "/plano-wedding-limo",
+      "destination": "/plano-wedding-limo/",
       "statusCode": 301
     },
     {

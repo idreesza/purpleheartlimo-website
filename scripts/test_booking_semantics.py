@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class BookingSemanticsTests(unittest.TestCase):
-    def test_all_220_tracked_heads_have_early_first_charset(self):
+    def test_all_230_tracked_heads_have_early_first_charset(self):
         files = subprocess.check_output(["git", "ls-files", "*.html"], cwd=ROOT, text=True).splitlines()
-        self.assertEqual(len(files), 220)
+        self.assertEqual(len(files), 230)
         for filename in files:
             source = (ROOT / filename).read_bytes()
             self.assertRegex(source, rb'<head\b[^>]*>\s*<meta charset="utf-8">', filename)
