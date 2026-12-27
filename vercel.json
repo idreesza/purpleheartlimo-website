@@ -2820,6 +2820,16 @@
       "statusCode": 301
     },
     {
+      "source": "/dallas-private-jet-car-service/index.html",
+      "destination": "/dallas-private-jet-car-service/",
+      "statusCode": 301
+    },
+    {
+      "source": "/dallas-private-jet-car-service",
+      "destination": "/dallas-private-jet-car-service/",
+      "statusCode": 301
+    },
+    {
       "source": "/dallas-sprinter-van-rental/index.html",
       "destination": "/dallas-sprinter-van-rental/",
       "statusCode": 301
